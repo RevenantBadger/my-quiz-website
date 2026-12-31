@@ -1,13 +1,193 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Quiz Website</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An astrology-based questionnaire that compares your answers with all twelve Sun signs.">
+<title>Sun Sign Prediction Quiz</title>
+<style>
+:root{--ink:#24233a;--muted:#68677b;--paper:#fbf8f4;--card:#fff;--plum:#60446f;--plum2:#8b6a9b;--line:#e8e0e9;--gold:#c69b55}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f8f1ed,#f4f0f8 55%,#f9f6ef);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:52px 20px 34px;text-align:center;background:radial-gradient(ellipse at top,#fff 0%,transparent 72%)}
+.eyebrow{text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;color:var(--plum);font-weight:700}
+h1{font-family:Georgia,serif;font-size:clamp(2.2rem,6vw,3.7rem);font-weight:500;line-height:1.1;margin:12px 0}
+header p{max-width:650px;margin:12px auto;color:var(--muted)}
+main{max-width:850px;margin:0 auto;padding:0 16px 60px}
+.intro,.question,.results{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px #38254b0b}
+.intro{padding:20px 24px;margin:0 0 22px}.intro strong{color:var(--plum)}
+.progress-wrap{position:sticky;top:0;z-index:5;padding:12px 0;background:#f8f4f1eF;backdrop-filter:blur(8px)}
+.progress-label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--muted);margin-bottom:6px}
+progress{width:100%;height:8px;accent-color:var(--plum)}
+.section{margin:30px 0 12px;font:500 1.55rem Georgia,serif;color:var(--plum)}
+.section-note{color:var(--muted);font-size:.9rem;margin:-5px 0 14px}
+.question{padding:20px 22px;margin:12px 0}
+.qnum{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--plum2);font-weight:700}
+.qtext{font-size:1.04rem;font-weight:600;margin:6px 0 16px}
+.options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.option{position:relative}.option input{position:absolute;opacity:0;pointer-events:none}
+.option label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;padding:8px 5px;border:1px solid var(--line);border-radius:10px;color:#575469;font-size:.8rem;line-height:1.25;cursor:pointer;transition:.15s}
+.option input:checked+label{background:#eee6f2;border-color:var(--plum);color:#392746;font-weight:700;box-shadow:inset 0 0 0 1px var(--plum)}
+.option input:focus-visible+label{outline:3px solid #c7a6d4;outline-offset:2px}
+.actions{display:flex;gap:12px;align-items:center;justify-content:center;margin:30px 0}
+button{border:0;border-radius:999px;padding:14px 25px;font-weight:700;font-size:1rem;cursor:pointer}
+.primary{background:var(--plum);color:white}.secondary{background:#eee8f0;color:var(--plum)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.error{color:#a33342;text-align:center;font-weight:600;min-height:1.5em}
+.results{padding:28px;margin-top:28px;display:none}.results h2{font:500 2rem Georgia,serif;margin:0 0 6px}.results-intro{color:var(--muted);margin-top:0}
+.result-row{display:grid;grid-template-columns:130px 1fr 55px;gap:12px;align-items:center;margin:13px 0}
+.sign-name{font-weight:700}.track{height:12px;background:#f0edf2;border-radius:99px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--plum2),var(--gold));border-radius:99px}
+.score{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.top-result{padding:18px;border-radius:14px;background:#f7f1f8;margin:18px 0 24px}.top-result .big{font:500 2.2rem Georgia,serif;color:var(--plum)}
+.disclaimer{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:var(--muted);font-size:.86rem}
+@media(max-width:620px){.options{grid-template-columns:1fr 1fr}.option:last-child{grid-column:span 2}.option label{min-height:46px}.question{padding:17px}.result-row{grid-template-columns:95px 1fr 48px;gap:8px}.results{padding:20px}}
+</style>
 </head>
 <body>
-  <h1>Welcome to My Quiz!</h1>
-  <p>Your quiz website is coming soon.</p>
+<header>
+<div class="eyebrow">A self-reflection questionnaire</div>
+<h1>Discover Your Sun Sign Match</h1>
+<p>Answer 62 statements about your preferences, instincts and approach to life. Your answers will be compared with the characteristics associated with all twelve zodiac Sun signs.</p>
+</header>
+<main>
+<div class="intro"><strong>How it works</strong><br>Choose the response that best reflects you for every statement. There are no right or wrong answers. Your result is calculated on this device; your answers are not sent to a server.</div>
+<div class="progress-wrap"><div class="progress-label"><span>Quiz progress</span><span id="progressText">0 of 62 answered</span></div><progress id="progress" max="62" value="0"></progress></div>
+<form id="quiz">
+<div id="questions"></div>
+<div class="error" id="error" role="alert"></div>
+<div class="actions"><button class="primary" type="submit">Calculate my results</button></div>
+</form>
+<section class="results" id="results" aria-live="polite">
+<h2>Your Sun Sign Results</h2>
+<p class="results-intro">Your signs ranked by questionnaire score, from highest to lowest.</p>
+<div class="top-result" id="topResult"></div>
+<div id="ranking"></div>
+<p class="disclaimer"><strong>Important:</strong> This is an experimental astrology-based questionnaire, not a scientifically validated method of identifying someone's birth Sun sign. The percentage is a rescaled relative questionnaire score, not a probability that a sign is correct. For a meaningful result, answer all 62 questions.</p>
+<div class="actions"><button class="secondary" type="button" id="restart">Retake the quiz</button></div>
+</section>
+</main>
+<script>
+const questions = [{"id": "Q001", "section": "Sun sign characteristics", "association": "Aries", "text": "I prefer to get things started rather than wait for someone else to take the lead.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q002", "section": "Sun sign characteristics", "association": "Aries", "text": "I enjoy a challenge, especially when it gives me a chance to prove what I can do.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q003", "section": "Sun sign characteristics", "association": "Taurus", "text": "I feel most comfortable when I have a secure and predictable life.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q004", "section": "Sun sign characteristics", "association": "Taurus", "text": "I would rather stick with something familiar than take a risk on something new.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q005", "section": "Sun sign characteristics", "association": "Gemini", "text": "I get bored easily if I don't have something new to learn or think about.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q006", "section": "Sun sign characteristics", "association": "Gemini", "text": "I enjoy having lots of different interests, even if I don't always see them through to the end.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q007", "section": "Sun sign characteristics", "association": "Cancer", "text": "I am strongly affected by the moods and feelings of the people around me.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q008", "section": "Sun sign characteristics", "association": "Cancer", "text": "Looking after the people I care about comes naturally to me.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q009", "section": "Sun sign characteristics", "association": "Leo", "text": "I enjoy being noticed and appreciated for what I do.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q010", "section": "Sun sign characteristics", "association": "Leo", "text": "I like having the opportunity to express myself and show others what I can do.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q011", "section": "Sun sign characteristics", "association": "Virgo", "text": "I notice small details that other people often overlook.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q012", "section": "Sun sign characteristics", "association": "Virgo", "text": "I find it difficult to relax when things around me are disorganised or not done properly.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q013", "section": "Sun sign characteristics", "association": "Libra", "text": "I dislike unnecessary arguments and will often try to keep everyone happy.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q014", "section": "Sun sign characteristics", "association": "Libra", "text": "I find it important that people treat one another fairly and consider different points of view.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q015", "section": "Sun sign characteristics", "association": "Scorpio", "text": "I tend to keep my feelings and private thoughts to myself.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q016", "section": "Sun sign characteristics", "association": "Scorpio", "text": "When something matters to me, I can become very determined and difficult to persuade otherwise.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q017", "section": "Sun sign characteristics", "association": "Sagittarius", "text": "I enjoy exploring new places, meeting different people and having new experiences.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q018", "section": "Sun sign characteristics", "association": "Sagittarius", "text": "I would find it difficult to be happy in a life where I felt restricted or tied down.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q019", "section": "Sun sign characteristics", "association": "Capricorn", "text": "I take my responsibilities seriously and work hard to achieve my goals.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q020", "section": "Sun sign characteristics", "association": "Capricorn", "text": "I tend to think about the long-term consequences before making important decisions.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q021", "section": "Sun sign characteristics", "association": "Aquarius", "text": "I often question the way things are done and wonder whether there might be a better way.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q022", "section": "Sun sign characteristics", "association": "Aquarius", "text": "I value being different and don't particularly like following the crowd.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q023", "section": "Sun sign characteristics", "association": "Pisces", "text": "I often find myself daydreaming or imagining how things could be.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q024", "section": "Sun sign characteristics", "association": "Pisces", "text": "I can easily pick up on how someone else is feeling, even when they don't say anything.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q025", "section": "Elements", "association": "Fire", "text": "I usually prefer to act on an idea rather than spend too long thinking about it.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q026", "section": "Elements", "association": "Fire", "text": "I get excited easily when something new captures my interest.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q027", "section": "Elements", "association": "Fire", "text": "I would rather take a chance and see what happens than miss an opportunity.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q028", "section": "Elements", "association": "Earth", "text": "I prefer to deal with practical matters rather than spend too much time on theories.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q029", "section": "Elements", "association": "Earth", "text": "I feel happiest when I have a comfortable and stable routine.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q030", "section": "Elements", "association": "Earth", "text": "I like to see clear and useful results from the time and effort I put into something.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q031", "section": "Elements", "association": "Air", "text": "I enjoy talking through ideas and exchanging opinions with other people.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q032", "section": "Elements", "association": "Air", "text": "I often find myself thinking about different possibilities and alternative ways of looking at things.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q033", "section": "Elements", "association": "Air", "text": "I enjoy learning new things simply because I find them interesting.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q034", "section": "Elements", "association": "Water", "text": "I often trust my feelings when deciding how to respond to a situation.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q035", "section": "Elements", "association": "Water", "text": "I find it easy to understand when someone is upset, even if they don't explain why.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q036", "section": "Elements", "association": "Water", "text": "My feelings often have a strong influence on the decisions I make.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q037", "section": "Planetary rulers", "association": "Sun", "text": "I have a strong sense of who I am and what I want from life.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q038", "section": "Planetary rulers", "association": "Sun", "text": "I feel most fulfilled when I can express myself freely and do things in my own way.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q039", "section": "Planetary rulers", "association": "Moon", "text": "My mood can change quite quickly depending on what is happening around me.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q040", "section": "Planetary rulers", "association": "Moon", "text": "I feel happiest when I know that the people close to me are safe and doing well.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q041", "section": "Planetary rulers", "association": "Mercury", "text": "I enjoy discussing ideas and can spend hours talking about subjects that interest me.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q042", "section": "Planetary rulers", "association": "Mercury", "text": "I like to understand how things work and often find myself asking questions.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q043", "section": "Planetary rulers", "association": "Venus", "text": "I place a great deal of importance on love, affection and close relationships.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q044", "section": "Planetary rulers", "association": "Venus", "text": "I am drawn to beautiful surroundings and enjoy making my environment attractive.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q045", "section": "Planetary rulers", "association": "Mars", "text": "When something frustrates me, I prefer to deal with it directly rather than let it build up.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q046", "section": "Planetary rulers", "association": "Mars", "text": "I am not afraid of standing up for myself or fighting for something I believe in.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 0, "Pisces": 0}}, {"id": "Q047", "section": "Planetary rulers", "association": "Jupiter", "text": "I believe there is always something more to discover, learn or experience in life.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q048", "section": "Planetary rulers", "association": "Jupiter", "text": "I enjoy exploring different beliefs and ways of understanding the world.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q049", "section": "Planetary rulers", "association": "Saturn", "text": "I believe hard work, patience and self-discipline are essential to achieving something worthwhile.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 1, "Pisces": 0}}, {"id": "Q050", "section": "Planetary rulers", "association": "Saturn", "text": "I am willing to delay enjoying something now if it helps me achieve a more important goal later.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 0, "Cancer": 0, "Leo": 0, "Virgo": 0, "Libra": 0, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 1, "Pisces": 0}}, {"id": "Q051", "section": "Modalities", "association": "Cardinal", "text": "When I have an idea, I usually want to get started as soon as possible.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q052", "section": "Modalities", "association": "Cardinal", "text": "I am often the person who suggests making a change or trying something new.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q053", "section": "Modalities", "association": "Cardinal", "text": "I enjoy taking responsibility and making decisions when something needs to be done.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q054", "section": "Modalities", "association": "Cardinal", "text": "I find it frustrating when things are held up because nobody is willing to take the first step.", "map": {"Aries": 1, "Taurus": 0, "Gemini": 0, "Cancer": 1, "Leo": 0, "Virgo": 0, "Libra": 1, "Scorpio": 0, "Sagittarius": 0, "Capricorn": 1, "Aquarius": 0, "Pisces": 0}}, {"id": "Q055", "section": "Modalities", "association": "Fixed", "text": "Once I have made a decision, I rarely change my mind.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q056", "section": "Modalities", "association": "Fixed", "text": "I am willing to put in a lot of effort to achieve something, even when progress is slow.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q057", "section": "Modalities", "association": "Fixed", "text": "I prefer to stay with what I know works rather than keep changing things.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q058", "section": "Modalities", "association": "Fixed", "text": "I find it difficult to give up on something once I have committed myself to it.", "map": {"Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 0, "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 1, "Sagittarius": 0, "Capricorn": 0, "Aquarius": 1, "Pisces": 0}}, {"id": "Q059", "section": "Modalities", "association": "Mutable", "text": "I find it relatively easy to adjust when plans or circumstances change.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q060", "section": "Modalities", "association": "Mutable", "text": "I enjoy having variety in my life and don't like doing the same things for too long.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q061", "section": "Modalities", "association": "Mutable", "text": "I can usually see more than one side of an argument or situation.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}, {"id": "Q062", "section": "Modalities", "association": "Mutable", "text": "I am comfortable changing direction when I realise there might be a better way forward.", "map": {"Aries": 0, "Taurus": 0, "Gemini": 1, "Cancer": 0, "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0, "Sagittarius": 1, "Capricorn": 0, "Aquarius": 0, "Pisces": 1}}];
+const signs = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+const responseValues = [
+  ["Strongly agree", 2],
+  ["Somewhat agree", 1],
+  ["Neutral", 0],
+  ["Somewhat disagree", -1],
+  ["Strongly disagree", -2]
+];
+const sectionNames = ["Sun sign characteristics","Elements","Planetary rulers","Modalities"];
+const sectionLabels = {
+  "Sun sign characteristics":"Individual Sun sign characteristics",
+  "Elements":"The four elements",
+  "Planetary rulers":"Planetary rulers",
+  "Modalities":"The three modalities"
+};
+const container = document.getElementById("questions");
+let previousSection = "";
+questions.forEach((q, index) => {
+  if (q.section !== previousSection) {
+    const heading = document.createElement("h2");
+    heading.className = "section";
+    heading.textContent = sectionLabels[q.section];
+    container.appendChild(heading);
+    const note = document.createElement("p");
+    note.className = "section-note";
+    note.textContent = "Question " + (index + 1) + " onward";
+    container.appendChild(note);
+    previousSection = q.section;
+  }
+  const card = document.createElement("section");
+  card.className = "question";
+  const number = document.createElement("div");
+  number.className = "qnum";
+  number.textContent = q.id;
+  const statement = document.createElement("div");
+  statement.className = "qtext";
+  statement.textContent = q.text;
+  const options = document.createElement("div");
+  options.className = "options";
+  options.setAttribute("role","radiogroup");
+  options.setAttribute("aria-label",q.id + " response");
+  responseValues.forEach(([label, score], choiceIndex) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "option";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = q.id;
+    input.id = q.id + "-" + choiceIndex;
+    input.value = score;
+    input.addEventListener("change", updateProgress);
+    const text = document.createElement("label");
+    text.htmlFor = input.id;
+    text.textContent = label;
+    wrapper.append(input,text);
+    options.appendChild(wrapper);
+  });
+  card.append(number,statement,options);
+  container.appendChild(card);
+});
+function updateProgress(){
+  const answered = questions.filter(q => document.querySelector('input[name="'+q.id+'"]:checked')).length;
+  document.getElementById("progress").value = answered;
+  document.getElementById("progressText").textContent = answered + " of " + questions.length + " answered";
+  document.getElementById("error").textContent = "";
+}
+document.getElementById("quiz").addEventListener("submit", event => {
+  event.preventDefault();
+  const missing = questions.find(q => !document.querySelector('input[name="'+q.id+'"]:checked'));
+  if (missing) {
+    document.getElementById("error").textContent = "Please answer every question. The first unanswered question is " + missing.id + ".";
+    const target = document.querySelector('input[name="'+missing.id+'"]');
+    target.focus();
+    target.closest(".question").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  const answers = {};
+  questions.forEach(q => {
+    answers[q.id] = Number(document.querySelector('input[name="'+q.id+'"]:checked').value);
+  });
+  const results = signs.map(sign => {
+    const sectionScores = {};
+    sectionNames.forEach(section => {
+      const matched = questions.filter(q => q.section === section && q.map[sign] === 1);
+      sectionScores[section] = matched.reduce((sum,q) => sum + answers[q.id],0) / matched.length;
+    });
+    const mean = sectionNames.reduce((sum,section) => sum + sectionScores[section],0) / sectionNames.length;
+    return {sign, score: (mean + 2) / 4 * 100, sectionScores};
+  }).sort((a,b) => b.score - a.score);
+  document.getElementById("topResult").innerHTML =
+    '<div class="qnum">Your closest match</div><div class="big"></div><div class="scoreline"></div>';
+  document.querySelector("#topResult .big").textContent = results[0].sign;
+  document.querySelector("#topResult .scoreline").textContent = results[0].score.toFixed(1) + "% relative questionnaire score";
+  const ranking = document.getElementById("ranking");
+  ranking.replaceChildren();
+  results.forEach((result,index) => {
+    const row = document.createElement("div");
+    row.className = "result-row";
+    const name = document.createElement("div");
+    name.className = "sign-name";
+    name.textContent = (index+1) + ". " + result.sign;
+    const track = document.createElement("div");
+    track.className = "track";
+    const fill = document.createElement("div");
+    fill.className = "fill";
+    fill.style.width = Math.max(0,Math.min(100,result.score)) + "%";
+    track.appendChild(fill);
+    const score = document.createElement("div");
+    score.className = "score";
+    score.textContent = result.score.toFixed(1) + "%";
+    row.append(name,track,score);
+    ranking.appendChild(row);
+  });
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("restart").addEventListener("click", () => {
+  document.getElementById("quiz").reset();
+  document.getElementById("results").style.display = "none";
+  updateProgress();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
 </body>
 </html>
